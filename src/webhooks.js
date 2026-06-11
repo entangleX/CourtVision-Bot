@@ -55,10 +55,11 @@ function formatGitHubWebhook(event, payload) {
 function formatJiraWebhook(payload) {
   const issue = payload.issue || {};
   const fields = issue.fields || {};
-  const user = payload.user?.displayName || payload.user?.name || "unknown";
+  const user = getJiraActor(payload);
   const event = payload.webhookEvent || payload.issue_event_type_name || "jira:event";
   const baseUrl = (process.env.JIRA_SITE_URL || "").replace(/\/$/, "");
   const issueUrl = issue.key && baseUrl ? `${baseUrl}/browse/${issue.key}` : "";
+  const comment = formatJiraComment(payload.comment);
 
   return [
     `**Jira update: ${issue.key || "unknown issue"}**`,
@@ -67,8 +68,85 @@ function formatJiraWebhook(payload) {
     `Summary: ${fields.summary || "Unknown"}`,
     `Status: ${fields.status?.name || "Unknown"}`,
     `Updated by: ${user}`,
+    comment ? `Comment: ${comment}` : null,
     issueUrl,
   ].filter(Boolean).join("\n");
+}
+
+function getJiraActor(payload) {
+  const candidates = [
+    payload.user,
+    payload.actor,
+    payload.comment?.author,
+    payload.comment?.updateAuthor,
+    payload.changelog?.author,
+    payload.issue?.fields?.creator,
+    payload.issue?.fields?.reporter,
+    payload.issue?.fields?.assignee,
+  ];
+
+  for (const candidate of candidates) {
+    const name = formatJiraUser(candidate);
+    if (name) {
+      return name;
+    }
+  }
+
+  return "unknown";
+}
+
+function formatJiraUser(user) {
+  if (!user) {
+    return "";
+  }
+
+  if (typeof user === "string") {
+    return user;
+  }
+
+  return user.displayName
+    || user.publicName
+    || user.name
+    || user.emailAddress
+    || user.accountId
+    || "";
+}
+
+function formatJiraComment(comment) {
+  if (!comment?.body) {
+    return "";
+  }
+
+  const body = typeof comment.body === "string"
+    ? comment.body
+    : extractTextFromAtlassianDoc(comment.body);
+  const singleLine = body.replace(/\s+/g, " ").trim();
+
+  if (!singleLine) {
+    return "";
+  }
+
+  return singleLine.length > 140 ? `${singleLine.slice(0, 137)}...` : singleLine;
+}
+
+function extractTextFromAtlassianDoc(node) {
+  if (!node) {
+    return "";
+  }
+
+  if (typeof node === "string") {
+    return node;
+  }
+
+  if (Array.isArray(node)) {
+    return node.map(extractTextFromAtlassianDoc).filter(Boolean).join(" ");
+  }
+
+  if (node.text) {
+    return node.text;
+  }
+
+  return extractTextFromAtlassianDoc(node.content);
 }
 
 module.exports = {

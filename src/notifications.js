@@ -1,7 +1,13 @@
 const crypto = require("crypto");
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
 const { TurnContext } = require("botbuilder");
 
 const subscriptions = new Map();
+const subscriptionsPath = getSubscriptionsPath();
+
+loadSubscriptions();
 
 function subscribeConversation(context) {
   const reference = TurnContext.getConversationReference(context.activity);
@@ -18,6 +24,7 @@ function subscribeConversation(context) {
     reference,
     subscribedAt: new Date().toISOString(),
   });
+  saveSubscriptions();
 
   return subscriptions.get(id);
 }
@@ -27,7 +34,11 @@ function unsubscribeConversation(context) {
   if (!id) {
     return false;
   }
-  return subscriptions.delete(id);
+  const removed = subscriptions.delete(id);
+  if (removed) {
+    saveSubscriptions();
+  }
+  return removed;
 }
 
 function listSubscriptions() {
@@ -83,6 +94,39 @@ function timingSafeEqual(a, b) {
     return false;
   }
   return crypto.timingSafeEqual(left, right);
+}
+
+function getSubscriptionsPath() {
+  const dataDir = process.env.SUBSCRIPTION_STORE_DIR
+    || process.env.DATA_DIR
+    || path.join(os.tmpdir(), "teams-project-update-bot");
+  return path.join(dataDir, "subscriptions.json");
+}
+
+function loadSubscriptions() {
+  try {
+    if (!fs.existsSync(subscriptionsPath)) {
+      return;
+    }
+
+    const items = JSON.parse(fs.readFileSync(subscriptionsPath, "utf8"));
+    for (const item of Array.isArray(items) ? items : []) {
+      if (item?.id && item?.reference) {
+        subscriptions.set(item.id, item);
+      }
+    }
+  } catch (error) {
+    console.error("[subscriptions] failed to load store", error);
+  }
+}
+
+function saveSubscriptions() {
+  try {
+    fs.mkdirSync(path.dirname(subscriptionsPath), { recursive: true });
+    fs.writeFileSync(subscriptionsPath, JSON.stringify(listSubscriptions(), null, 2));
+  } catch (error) {
+    console.error("[subscriptions] failed to save store", error);
+  }
 }
 
 module.exports = {

@@ -71,7 +71,7 @@ async function routeCommand(text, context) {
   if (normalized === "subscriptions") {
     const items = listSubscriptions();
     if (!items.length) {
-      return "No conversations are subscribed in this running bot instance. Send `subscribe` here to enable webhook updates.";
+      return "No conversations are subscribed. Send `subscribe` here to enable webhook updates.";
     }
     return ["**Subscribed conversations**", "", ...items.map((item) => `- ${item.name} (${item.subscribedAt})`)].join("\n");
   }
