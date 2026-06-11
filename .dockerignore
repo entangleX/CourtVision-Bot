@@ -1,0 +1,9 @@
+node_modules
+npm-debug.log
+.env
+secrets
+.git
+.npm-cache
+deploy
+manifest/appPackage
+docs

@@ -1,0 +1,24 @@
+{
+  "name": "teams-project-update-bot",
+  "version": "0.1.1",
+  "private": true,
+  "description": "Microsoft Teams bot for Jira, GitHub, and project status updates.",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "nodemon src/index.js",
+    "check": "node --check src/index.js && node --check src/bot.js && node --check src/github.js && node --check src/jira.js && node --check src/notifications.js && node --check src/project-data.js && node --check src/webhooks.js && node --check scripts/render-manifest.js",
+    "manifest": "node scripts/render-manifest.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "botbuilder": "^4.23.3",
+    "dotenv": "^16.4.7",
+    "express": "^5.2.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.9"
+  }
+}

@@ -1,0 +1,8 @@
+node_modules/
+.npm-cache/
+.env
+secrets/
+*.log
+dist/
+deploy/
+manifest/appPackage/
